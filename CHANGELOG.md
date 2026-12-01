@@ -28,7 +28,7 @@ keep using v0.7.
   game from the SD card). Picture over HDMI, sound over HDMI and the audio jack at the
   same time, up to three USB devices (keyboard, mouse, gamepad) on the USB-A ports, and
   two NES/SNES controllers and a Wii Classic Controller on the I/O header. Not yet
-  tested on this board, and the pin assignment may still change. Thanks to @javavi, who
+  tested on this board, and the pin assignment may still change. Thanks to javavi, who
   added the board to pico_shared.
 
 ## v0.6
@@ -41,7 +41,7 @@ keep using v0.7.
   instead (on the Fruit Jam the speaker, or the headphones when plugged in). The
   Murmulator M2 now starts in DVI until another mode is chosen; choose HDMI for sound on
   the TV.
-- **Waveshare RP2350-PiZero on the PCB by Liu Szuping** (@szuping) is now
+- **Waveshare RP2350-PiZero on the PCB by Liu Szuping** (szuping) is now
   supported (`doom_tiny_pizeroliupcb.uf2`). Picture
   over the PCB's HDMI port, sound over HDMI and the audio jack at the same time,
   a USB keyboard, mouse or gamepad on the PiZero's PIO-USB port, and two NES/SNES
@@ -62,7 +62,7 @@ keep using v0.7.
 - **No more dots or lines in the picture** on a Pico 2 with the Adafruit DVI
   Breakout, the Murmulator M2 and the Olimex RP2040-PICO-PC. Some TVs and
   monitors showed small dots or short dotted lines. The picture is now clean,
-  and USB controllers, keyboards and mice keep working. Thanks to @szuping for
+  and USB controllers, keyboards and mice keep working. Thanks to szuping for
   the hint that led to this fix.
 - **USB on the Adafruit Fruit Jam and Feather RP2350:** USB controllers,
   keyboards and mice are now found at every start. On boards with an older
