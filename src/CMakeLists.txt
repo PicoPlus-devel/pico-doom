@@ -523,9 +523,7 @@ function(add_doom_tiny SUFFIX RENDER_LIB)
         NO_RDRAW=1
 
         #NO_DRAW_MENU=1
-        # SDK minimilization
-        PICO_TIME_DEFAULT_ALARM_POOL_DISABLED=1
-        PICO_TIME_DEFAULT_ALARM_POOL_MAX_TIMERS=1
+        # SDK minimilization (the default alarm pool: see DOOM_USB_CDC_STDIO below)
         # Incompatible with newest sdk: PICO_DISABLE_SHARED_IRQ_HANDLERS=1 https://github.com/raspberrypi/pico-sdk/issues/2626
         PICO_USE_OPTIMISTIC_SBRK=1
 
@@ -622,6 +620,35 @@ function(add_doom_tiny SUFFIX RENDER_LIB)
                 INCREASE_I2S_DRIVE_STRENGTH=1
         )
         pico_enable_stdio_uart(doom_tiny${SUFFIX} 0)
+    endif()
+    if (DOOM_USB_CDC_STDIO)
+        # stdio over USB CDC on the native USB port (the Fruit Jam Touch Deck:
+        # GPIO 44, the UART's TX, is a button there). The device side of TinyUSB
+        # is started in i_main.c and pumped by stdio_usb's low-priority
+        # interrupt; the SDK supplies the descriptors. See tusb_config.h.
+        pico_enable_stdio_uart(doom_tiny${SUFFIX} 0)
+        pico_enable_stdio_usb(doom_tiny${SUFFIX} 1)
+        target_compile_definitions(doom_tiny${SUFFIX} PRIVATE
+                DOOM_USB_CDC_STDIO=1
+                PICO_STDIO_USB_ENABLE_IRQ_BACKGROUND_TASK=1
+                PICO_STDIO_USB_ENABLE_TINYUSB_INIT=0
+                PICO_STDIO_USB_USE_DEFAULT_DESCRIPTORS=1
+                PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=0
+                PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE=0
+                PICO_STDIO_USB_STDOUT_TIMEOUT_US=10000
+                )
+        target_link_libraries(doom_tiny${SUFFIX} PRIVATE tinyusb_device pico_unique_id)
+        # stdio_usb needs the SDK's default alarm pool (a one-shot alarm when
+        # the USB interrupt finds the stack busy). It takes TIMER0 alarm 3;
+        # Doom uses 1 (piconet.c) and 2 (doom_usb_frame.c).
+        target_compile_definitions(doom_tiny${SUFFIX} PRIVATE
+                PICO_TIME_DEFAULT_ALARM_POOL_MAX_TIMERS=4
+                )
+    else()
+        target_compile_definitions(doom_tiny${SUFFIX} PRIVATE
+                PICO_TIME_DEFAULT_ALARM_POOL_DISABLED=1
+                PICO_TIME_DEFAULT_ALARM_POOL_MAX_TIMERS=1
+                )
     endif()
     if (DOOM_NO_STDIO_UART)
         # Boards whose default UART pins are wired to something else — e.g.

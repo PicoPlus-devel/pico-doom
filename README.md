@@ -5,7 +5,9 @@ A port of **Doom** to the RP2350. The reference board is the
 HSTX boards build from the same tree — Pico 2 with the Adafruit DVI Breakout, the
 Murmulator M2, the Adafruit Feather RP2350, the Olimex RP2040-PICO-PC with a
 Pico 2, the Waveshare RP2350-PiZero on the PCB by Liu Szuping, and the Pico
-Computer 3 (see [Other supported boards](#other-supported-boards)).
+Computer 3 (see [Other supported boards](#other-supported-boards)). The Fruit Jam
+can also carry the Adafruit Fruit Jam Touch Deck 2.8", whose 320×240 display then
+shows the game instead of HDMI.
 
 It runs the full shareware `DOOM1.WAD` from flash, drives an HDMI display over
 HSTX, plays music and sound effects — over that same HDMI link *or* through an
@@ -42,8 +44,10 @@ one and you are playing in a couple of minutes.
    | Olimex RP2040-PICO-PC + Pico 2 | `doom_tiny_olimexpicopc.uf2` | `doom1-whx.uf2` |
    | Waveshare RP2350-PiZero on the PCB by Liu Szuping | `doom_tiny_pizeroliupcb.uf2` | `doom1-whx.uf2` |
    | Pico Computer 3 (PC3), not yet tested | `doom_tiny_picocomputer3.uf2` | `doom1-whx.uf2` |
+   | Adafruit Fruit Jam with the Fruit Jam Touch Deck 2.8" | `doom_tiny_fruitjamtd.uf2` | `doom1-whx.uf2` |
 
-2. **Plug in your peripherals first** — HDMI display, and a USB keyboard, mouse
+2. **Plug in your peripherals first** — HDMI display (not with the Touch Deck),
+   and a USB keyboard, mouse
    or [gamepad](#controls). USB hot-plug is not reliable, so the devices have to
    be connected before the game starts. Optionally insert a FAT32/exFAT microSD
    card; it is what [saved games and settings](#saved-games-and-settings) are
@@ -57,7 +61,8 @@ one and you are playing in a couple of minutes.
    Bootsel Mode** gets you back to that drive without unplugging anything.
 
 4. **Reset the board.** Doom starts on the HDMI output, with sound over HDMI and
-   over the board's I2S DAC or headphone jack.
+   over the board's I2S DAC or headphone jack. On the Touch Deck it starts on the
+   Deck's display, with sound on the Fruit Jam's speaker or headphones.
 
 Two variants of the firmware are attached to each release:
 
@@ -117,8 +122,9 @@ the build host is for compiling from source.
   The SDK must have its own submodules checked out
   (`git -C $PICO_SDK_PATH submodule update --init`): tinyusb comes from the SDK's
   `lib/tinyusb`, not from this repository. `PICO_PIO_USB_PATH` is only needed by
-  the boards whose USB host runs on PIO — the Fruit Jam, the Feather RP2350 and
-  the Waveshare RP2350-PiZero on Liu Szuping's PCB; the Pico 2, Murmulator M2,
+  the boards whose USB host runs on PIO — the Fruit Jam (also with the Touch
+  Deck), the Feather RP2350 and the Waveshare RP2350-PiZero on Liu Szuping's PCB;
+  the Pico 2, Murmulator M2,
   Olimex RP2040-PICO-PC and Pico Computer 3 builds use native USB and
   pass `-DENABLE_PIO_USB=0`. Every build script validates these paths up front via
   [pico-env.sh](pico-env.sh) and stops with a clear message if one is wrong.
@@ -214,6 +220,9 @@ the 640×480 HDMI signal.
 
 ## Display mode
 
+The Fruit Jam Touch Deck has no HDMI connector, so this setting is not offered
+there.
+
 The HDMI connector sends either an HDMI or a DVI signal. HDMI carries picture and
 sound. DVI carries the picture only and is meant for monitors and TVs that do not
 accept an HDMI signal; the sound then plays on the board's own audio output only
@@ -295,6 +304,7 @@ file — panics with a descriptive UART message.
 | Olimex RP2040-PICO-PC + Pico 2 (`olimexpicopc`) | a PSRAM chip fitted on GPIO 8 (a stock Pico 2 has none) |
 | Waveshare RP2350-PiZero on Liu Szuping's PCB (`pizeroliupcb`) | a PSRAM chip soldered onto the RP2350-PiZero (GPIO 47); see the [notes on this board](#other-supported-boards) |
 | Pico Computer 3 (`picocomputer3`) | onboard 8 MB (GPIO 47) |
+| Fruit Jam with the Touch Deck (`fruitjamtd`) | onboard 8 MB |
 
 ## Saved games and settings
 
@@ -499,7 +509,7 @@ warning rather than an error, so an unrelated commit cannot block a release.
 
 Besides the Fruit Jam, six more RP2350 HSTX boards from the
 [pico_shared](https://github.com/PicoPlus-devel/pico_shared) family are
-supported. Each has its own pin header (`<tag>_cflags.h`) and script pair —
+supported, as is the Fruit Jam with the Fruit Jam Touch Deck 2.8". Each has its own pin header (`<tag>_cflags.h`) and script pair —
 `<tag>-build.sh` (standalone) and `<tag>-build-forbootloader.sh`
 (pico-bootLoader) — producing `build_<tag>/src/doom_tiny.uf2` and
 `build_<tag>/src/doom1-whx.uf2` (bootloader builds use
@@ -512,6 +522,7 @@ supported. Each has its own pin header (`<tag>_cflags.h`) and script pair —
 | `featherrp2350` | 14 | Adafruit Feather RP2350 + TLV320DAC3100 breakout | PIO-USB on GPIO 24/25 (USB Host FeatherWing) | HDMI + TLV320 | Wii (STEMMA QT, GPIO 2/3) |
 | `olimexpicopc` | 15 | Olimex RP2040-PICO-PC with a Raspberry Pi Pico 2 | native USB (USB-A socket) | HDMI + PWM audio jack (GPIO 28/27) | 1× NES/SNES (UEXT: CLK 5, LAT 9, DATA 20) |
 | `pizeroliupcb` | 18 | Waveshare RP2350-PiZero on the PCB by Liu Szuping | PIO-USB on GPIO 28/29 (the PiZero's PIO-USB port) | HDMI + PCM5102 (audio jack) | 2× NES/SNES |
+| `fruitjamtd` | 19 | Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev B) | PIO-USB, as on the Fruit Jam | TLV320 (speaker or headphones), no HDMI | Wii (STEMMA QT, GPIO 20/21) |
 | `picocomputer3` | 17 | [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3) (PC3), not yet tested | native USB (USB-A ports, behind the board's hub) | HDMI + PCM5102 (audio jack) | 2× NES/SNES, Wii (GPIO 20/21), on the I/O header |
 
 The Fruit Jam itself has no NES/SNES ports, but does have a Wii extension port
@@ -519,7 +530,7 @@ on its STEMMA QT connector (GPIO 20/21).
 
 Notes:
 
-* **USB stack** — the Fruit Jam, Feather and `pizeroliupcb` run the USB host on Pico-PIO-USB;
+* **USB stack** — the Fruit Jam (also `fruitjamtd`), Feather and `pizeroliupcb` run the USB host on Pico-PIO-USB;
   the other four use the RP2350's native USB controller (plug gamepads in via
   an OTG adapter, or into the USB-A sockets of the Olimex board and the Pico
   Computer 3). The transport is fixed at build time: the board header's
@@ -532,7 +543,7 @@ Notes:
   ports, and config 15 one port on its UEXT connector, through the vendored
   pico_shared `nespad` PIO driver; SNES pads are auto-detected. They use the same layout as the USB pads (see
   [Gamepad](#gamepad) below), including the optional NES pad layout.
-* **Wii extension port** — configs 8, 13, 14 and 17 additionally read a Wii
+* **Wii extension port** — configs 8, 13, 14, 17 and 19 additionally read a Wii
   extension connector over I2C through the vendored pico_shared `wiipad`
   driver (see [Wii pads](#wii-pads) below). On the Fruit Jam and Feather that
   bus is shared with the TLV320 codec, so the pad is brought up first, before
@@ -577,7 +588,18 @@ Notes:
   GPIO 4, latch GPIO 5, data GPIO 6 (port 1) and GPIO 7 (port 2). A Wii pad
   connects to I2C0, SDA GPIO 20 and SCL GPIO 21. The serial console is UART1,
   TX GPIO 8 and RX GPIO 9. The heartbeat LED on GPIO 25 blinks when jumper H5
-  is set to 1-2. The pico-bootLoader does not support this board yet.
+  is set to 1-2.
+* **Fruit Jam Touch Deck** — the Adafruit Fruit Jam with the
+  [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev B), a
+  320×240 display that plugs onto the Fruit Jam and is used instead of an HDMI
+  screen; the pico_shared emulators call it HW_CONFIG 19. Use the `fruitjamtd`
+  firmware. The picture fills the display, as it fills an HDMI screen, and
+  **Options → Display** is not offered. Sound plays on the Fruit Jam's speaker,
+  or on the headphones while they are plugged in. USB devices and a Wii pad
+  connect as on the Fruit Jam. The USB-C port of the Fruit Jam appears on a
+  computer as a serial port that carries the log messages; the Fruit Jam's UART
+  is not used, because the buttons of the Touch Deck use its pins. The touch
+  screen and the buttons of the Touch Deck are not used.
 
 ## PicoNES PCB
 
@@ -770,8 +792,8 @@ keeps working, with **B**/**A** as NES A and **Y**/**X** as NES B.
 
 #### Wii pads
 
-Boards with a Wii extension connector (Fruit Jam and Feather on their STEMMA QT
-port, Murmulator M2 on GPIO 0/1, Pico Computer 3 on GPIO 20/21 — see
+Boards with a Wii extension connector (Fruit Jam, also with the Touch Deck, and
+Feather on their STEMMA QT port, Murmulator M2 on GPIO 0/1, Pico Computer 3 on GPIO 20/21 — see
 [Other supported boards](#other-supported-boards)) also take
 a **NES Classic Mini**, **SNES Classic Mini** or **Wii Classic Controller
 (Pro)** pad, on an adapter such as the

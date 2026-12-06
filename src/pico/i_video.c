@@ -433,6 +433,7 @@ static void finish_text_buffer(scanvideo_scanline_buffer_t *buffer) {
 }
 #endif // SUPPORT_TEXT_SCANVIDEO
 
+#if !DOOM_LCD
 // Expand one font row of the 80-column text screen into 640 RGB555 pixels at p.
 // Destination-agnostic so both renderers can share it: scanvideo passes its
 // enlarged scanline buffer, HSTX passes the driver's 640-pixel line buffer.
@@ -536,6 +537,7 @@ static void __not_in_flash_func(render_text_mode_half_scanline)(uint16_t *p, con
     }
 #endif
 }
+#endif // !DOOM_LCD
 
 #if SUPPORT_TEXT_SCANVIDEO
 static void __noinline render_text_mode_scanline(scanvideo_scanline_buffer_t *buffer, int scanline) {
@@ -1086,25 +1088,8 @@ void __not_in_flash_func(doom_hstx_vsync_cb)(void) {
 #endif
 }
 
-// Background task — runs in core1's main loop (video_output_core1_run,
-// after the watchdog check). Not in IRQ context, so semaphore ops, heavy
-// palette work, and even flash reads (e.g. W_CacheLumpNum on first call
-// if PLAYPAL wasn't pre-warmed) are safe. Fires once per vsync — we clear
-// the flag before doing the work so a vsync arriving mid-fill just marks
-// the next frame as pending and we catch up naturally.
-void __not_in_flash_func(doom_hstx_bg_task)(void) {
-    if (!doom_fb_fill_pending) return;
-    doom_fb_fill_pending = false;
-
-    new_frame_stuff();
-
-    if (!doom_rgb_fb) return;  // I_InitGraphics not finished yet
-#if SUPPORT_TEXT
-    // The text screen is generated straight into the 640-pixel line buffer by
-    // the scanline callback, which never looks at doom_rgb_fb — so there is
-    // nothing to prepare here (and no point blanking 200 rows every frame).
-    if (display_video_type == VIDEO_TYPE_TEXT) return;
-#endif
+// Convert the latched frame (palette, wipe, overlays) into doom_rgb_fb.
+static void __not_in_flash_func(doom_rgb_fb_fill)(void) {
 #if USE_INTERP
     // Per-core interp state; no one else on core1 touches it.
     need_save = false;
@@ -1124,6 +1109,127 @@ void __not_in_flash_func(doom_hstx_bg_task)(void) {
     }
 }
 
+#if DOOM_LCD
+// The LCD (doom_lcd_glue.c) is written frame by frame: the background task
+// converts a frame only once the send of the previous one has read it, and
+// then asks for a send. Every tick latches the frame as on HDMI
+// (new_frame_stuff), and the picture is made again from it as soon as the
+// panel is free, so the screen follows at up to the panel's own rate, about
+// 40 frames a second, without tearing.
+static volatile bool doom_lcd_dirty;     // a tick since the last picture
+static bool doom_lcd_rgb_shown;          // the view is doom_rgb_fb
+#if SUPPORT_TEXT
+static bool doom_lcd_text_shown;         // the view is the text screen
+// The text screen at half size, 320x200 in 8-bit indices: one index is a pair
+// of pixels, its two EGA colours in the two nibbles, and the LUT shows their
+// average. Rows: two font rows each, a pixel lit when either is. It is drawn
+// into frame_buffer, which the renderer no longer uses once text is shown
+// (exit screen) or has not used yet (error screen), and so is the LUT, behind
+// the picture.
+#define DOOM_LCD_TEXT_W (TXT_SCREEN_W * TXT_CHAR_W / 2)
+#define DOOM_LCD_TEXT_H (TXT_SCREEN_H * TXT_CHAR_H / 2)
+static_assert(sizeof(frame_buffer) >= DOOM_LCD_TEXT_W * DOOM_LCD_TEXT_H + 256 * sizeof(uint16_t),
+              "text screen does not fit in frame_buffer");
+#define doom_lcd_text_px (&frame_buffer[0][0])
+#define doom_lcd_text_lut ((uint16_t *)(&frame_buffer[0][0] + DOOM_LCD_TEXT_W * DOOM_LCD_TEXT_H))
+
+static inline uint32_t rgb555_to_565(uint32_t c) {
+    uint32_t g = (c >> 5) & 31u;
+    return ((c >> 10) & 31u) << 11 | (g << 1 | g >> 4) << 5 | (c & 31u);
+}
+
+static void doom_lcd_text_init_lut(void) {
+    for (int i = 0; i < 256; i++) {
+        uint32_t a = rgb555_to_565(ega_colors[i >> 4]), b = rgb555_to_565(ega_colors[i & 15]);
+        uint32_t r = (((a >> 11) & 31u) + ((b >> 11) & 31u) + 1) / 2;
+        uint32_t g = (((a >> 5) & 63u) + ((b >> 5) & 63u) + 1) / 2;
+        uint32_t bl = ((a & 31u) + (b & 31u) + 1) / 2;
+        doom_lcd_text_lut[i] = (uint16_t)(r << 11 | g << 5 | bl);
+    }
+}
+
+static void __not_in_flash_func(doom_lcd_text_render)(uint8_t *out, uint frame_no) {
+    const uint blink = frame_no & 16;
+    for (int y = 0; y < DOOM_LCD_TEXT_H; y++) {
+        const uint8_t *cell = text_screen_data + TXT_ROW_BYTES * ((y * 2) / TXT_CHAR_H);
+        const uint8_t *font_base = text_font_cpy + (y * 2) % TXT_CHAR_H;
+        for (int i = 0; i < TXT_SCREEN_W; i++, cell += 2) {
+            uint fg = cell[1] & 0xf;
+            uint bg = (cell[1] >> 4) & 0xf;
+            if (bg & 0x8) {
+                bg &= ~0x8;
+                if (blink) fg = bg;
+            }
+            const uint8_t *glyph = font_base + cell[0] * TXT_CHAR_H;
+            uint bits = glyph[0] | glyph[1];
+            // bit 0 is the leftmost pixel
+            for (int k = 0; k < 4; k++, bits >>= 2) {
+                *out++ = (uint8_t)(((bits & 1) ? fg : bg) << 4 | ((bits & 2) ? fg : bg));
+            }
+        }
+    }
+}
+#endif
+
+void __not_in_flash_func(doom_hstx_bg_task)(void) {
+    if (doom_fb_fill_pending) {
+        doom_fb_fill_pending = false;
+        new_frame_stuff();
+        doom_lcd_dirty = true;
+    }
+    if (!doom_lcd_dirty || doom_lcd_busy()) return;
+#if SUPPORT_TEXT
+    if (display_video_type == VIDEO_TYPE_TEXT) {
+        if (!text_screen_data) return;
+        doom_lcd_dirty = false;
+        if (!doom_lcd_text_shown) {
+            doom_lcd_text_init_lut();
+            doom_lcd_show(doom_lcd_text_px, DOOM_LCD_TEXT_W, DOOM_LCD_TEXT_H, true, doom_lcd_text_lut);
+            doom_lcd_text_shown = true;
+            doom_lcd_rgb_shown = false;
+        }
+        doom_lcd_text_render(doom_lcd_text_px, doom_hstx_frame_no);
+        doom_lcd_present();
+        return;
+    }
+#endif
+    if (!doom_rgb_fb) return;  // I_InitGraphics not finished yet
+    doom_lcd_dirty = false;
+    if (!doom_lcd_rgb_shown) {
+        doom_lcd_show(doom_rgb_fb, SCREENWIDTH, DOOM_RGB_FB_ROWS, false, NULL);
+        doom_lcd_rgb_shown = true;
+#if SUPPORT_TEXT
+        doom_lcd_text_shown = false;
+#endif
+    }
+    doom_rgb_fb_fill();
+    doom_lcd_present();
+}
+#else
+// Background task — runs in core1's main loop (video_output_core1_run,
+// after the watchdog check). Not in IRQ context, so semaphore ops, heavy
+// palette work, and even flash reads (e.g. W_CacheLumpNum on first call
+// if PLAYPAL wasn't pre-warmed) are safe. Fires once per vsync — we clear
+// the flag before doing the work so a vsync arriving mid-fill just marks
+// the next frame as pending and we catch up naturally.
+void __not_in_flash_func(doom_hstx_bg_task)(void) {
+    if (!doom_fb_fill_pending) return;
+    doom_fb_fill_pending = false;
+
+    new_frame_stuff();
+
+    if (!doom_rgb_fb) return;  // I_InitGraphics not finished yet
+#if SUPPORT_TEXT
+    // The text screen is generated straight into the 640-pixel line buffer by
+    // the scanline callback, which never looks at doom_rgb_fb — so there is
+    // nothing to prepare here (and no point blanking 200 rows every frame).
+    if (display_video_type == VIDEO_TYPE_TEXT) return;
+#endif
+    doom_rgb_fb_fill();
+}
+#endif // DOOM_LCD
+
+#if !DOOM_LCD
 #if SUPPORT_TEXT
 // The text screen is 80x25 cells of 8x16 = 640x400, which lands pixel-exact on
 // the 640-pixel line buffer with no horizontal scaling at all — one character
@@ -1169,6 +1275,10 @@ void __not_in_flash_func(doom_hstx_scanline_cb)(uint32_t v_scanline, uint32_t ac
         line_buffer[i] = px | (px << 16);
     }
 }
+#define DOOM_HSTX_SCANLINE_CB doom_hstx_scanline_cb
+#else
+#define DOOM_HSTX_SCANLINE_CB NULL // the LCD has no scan lines
+#endif // !DOOM_LCD
 
 #else
 void __scratch_x("scanlines") fill_scanlines() {
@@ -1332,7 +1442,7 @@ void I_InitGraphics(void)
     memset(doom_rgb_fb, 0, DOOM_RGB_FB_ROWS * SCREENWIDTH * sizeof(uint16_t));
 
     doom_hstx_prewarm_playpal();
-    doom_hdmi_init(doom_hstx_scanline_cb, doom_hstx_vsync_cb, doom_hstx_bg_task, PICO_SOUND_SAMPLE_FREQ);
+    doom_hdmi_init(DOOM_HSTX_SCANLINE_CB, doom_hstx_vsync_cb, doom_hstx_bg_task, PICO_SOUND_SAMPLE_FREQ);
 #else
     multicore_launch_core1(core1);
     // wait for core1 launch as it may do malloc and we have no mutex around that
@@ -1371,7 +1481,7 @@ boolean text_screen_show(void) {
     // Text mode needs neither doom_rgb_fb nor the palette: doom_hstx_bg_task
     // returns early on VIDEO_TYPE_TEXT and doom_hstx_scanline_cb generates the
     // 640 pixels straight from text_screen_data plus the built-in font.
-    doom_hdmi_init(doom_hstx_scanline_cb, doom_hstx_vsync_cb, doom_hstx_bg_task, PICO_SOUND_SAMPLE_FREQ);
+    doom_hdmi_init(DOOM_HSTX_SCANLINE_CB, doom_hstx_vsync_cb, doom_hstx_bg_task, PICO_SOUND_SAMPLE_FREQ);
     initialized = true;
     return true;
 #else

@@ -87,6 +87,17 @@ void doom_poll_headphone(void);
 // the sound with it (at the next doom_poll_headphone).
 void doom_hdmi_set_dvi(bool dvi);
 
+#if DOOM_LCD
+// The ILI9341 LCD of the Fruit Jam Touch Deck (doom_lcd_glue.c, which provides
+// everything above as well). doom_lcd_show: the picture the whole screen shows
+// from the next send on, RGB555 or 8-bit indices into lut565 (RGB565).
+void doom_lcd_show(const void *base, uint16_t w, uint16_t h, bool idx8, const uint16_t *lut565);
+// A send still has to read the picture: it must not be changed yet.
+bool doom_lcd_busy(void);
+// The picture is complete: send it.
+void doom_lcd_present(void);
+#endif
+
 #ifdef __cplusplus
 }
 #endif
