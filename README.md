@@ -522,7 +522,7 @@ supported, as is the Fruit Jam with the Fruit Jam Touch Deck 2.8". Each has its 
 | `featherrp2350` | 14 | Adafruit Feather RP2350 + TLV320DAC3100 breakout | PIO-USB on GPIO 24/25 (USB Host FeatherWing) | HDMI + TLV320 | Wii (STEMMA QT, GPIO 2/3) |
 | `olimexpicopc` | 15 | Olimex RP2040-PICO-PC with a Raspberry Pi Pico 2 | native USB (USB-A socket) | HDMI + PWM audio jack (GPIO 28/27) | 1× NES/SNES (UEXT: CLK 5, LAT 9, DATA 20) |
 | `pizeroliupcb` | 18 | Waveshare RP2350-PiZero on the PCB by Liu Szuping | PIO-USB on GPIO 28/29 (the PiZero's PIO-USB port) | HDMI + PCM5102 (audio jack) | 2× NES/SNES |
-| `fruitjamtd` | 19 | Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev B) | PIO-USB, as on the Fruit Jam | TLV320 (speaker or headphones), no HDMI | Wii (STEMMA QT, GPIO 20/21) |
+| `fruitjamtd` | 19 | Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev A) | PIO-USB, as on the Fruit Jam | TLV320 (speaker or headphones), no HDMI | Wii (STEMMA QT, GPIO 20/21) |
 | `picocomputer3` | 17 | [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3) (PC3), not yet tested | native USB (USB-A ports, behind the board's hub) | HDMI + PCM5102 (audio jack) | 2× NES/SNES, Wii (GPIO 20/21), on the I/O header |
 
 The Fruit Jam itself has no NES/SNES ports, but does have a Wii extension port
@@ -590,7 +590,7 @@ Notes:
   TX GPIO 8 and RX GPIO 9. The heartbeat LED on GPIO 25 blinks when jumper H5
   is set to 1-2.
 * **Fruit Jam Touch Deck** — the Adafruit Fruit Jam with the
-  [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev B), a
+  [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev A), a
   320×240 display that plugs onto the Fruit Jam and is used instead of an HDMI
   screen; the pico_shared emulators call it HW_CONFIG 19. Use the `fruitjamtd`
   firmware. The picture fills the display, as it fills an HDMI screen, and
@@ -600,6 +600,8 @@ Notes:
   computer as a serial port that carries the log messages; the Fruit Jam's UART
   is not used, because the buttons of the Touch Deck use its pins. The touch
   screen and the buttons of the Touch Deck are not used.
+
+<img src="docs/images/TouchDeck.jpg" width="400" alt="The Fruit Jam Touch Deck 2.8-inch display (Rev A) on a Fruit Jam">
 
 ## PicoNES PCB
 
