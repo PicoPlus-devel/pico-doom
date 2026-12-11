@@ -292,7 +292,7 @@ file — panics with a descriptive UART message.
 | Pico 2 + DVI (`adafruitdvisd`) | fit a [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2) (8 MB PSRAM on GPIO 47) instead of a stock Pico 2 |
 | Murmulator M2 (`murmulatorm2`) | onboard (GPIO 8) |
 | Feather RP2350 (`featherrp2350`) | external APS6404 wired to GPIO 8 |
-| Olimex RP2040-PICO-PC + Pico 2 (`olimexpicopc`) | a PSRAM chip fitted on GPIO 8 (a stock Pico 2 has none) |
+| Olimex RP2040-PICO-PC + Pico 2 (`olimexpicopc`) | a PSRAM chip fitted on GPIO 8 (a stock Pico 2 has none), or a [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2) instead of the Pico 2 (PSRAM on GPIO 47) |
 | Waveshare RP2350-PiZero on Liu Szuping's PCB (`pizeroliupcb`) | a PSRAM chip soldered onto the RP2350-PiZero (GPIO 47); see the [notes on this board](#other-supported-boards) |
 | Pico Computer 3 (`picocomputer3`) | onboard 8 MB (GPIO 47) |
 
