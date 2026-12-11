@@ -64,18 +64,19 @@ void whd_sdload(void)
     // --- PSRAM --------------------------------------------------------------
     printf("psram: init QMI CS1 on GPIO %d (clk_sys %u kHz)...\n",
            PSRAM_CS_PIN, (unsigned)(clock_get_hz(clk_sys) / 1000));
-    int32_t psram_size = SetupPsram(PSRAM_CS_PIN);
+    int psram_cs;
+    int32_t psram_size = SetupPsramWithFallback(PSRAM_CS_PIN, &psram_cs);
     if (psram_size <= 0) {
         doom_error_screen("NO PSRAM",
-                          "No PSRAM was found on GPIO %d.\n"
+                          "No PSRAM was found on GPIO %d%s.\n"
                           "\n"
                           "The full-game build keeps all of DOOM's data in PSRAM, so"
                           " it cannot run on a board without it. Use the doom_tiny"
                           " build instead.",
-                          PSRAM_CS_PIN);
+                          PSRAM_CS_PIN, PSRAM_FALLBACK_TEXT(PSRAM_CS_PIN));
     }
-    printf("psram: OK, %u KB mapped at %p\n",
-           (unsigned)(psram_size / 1024), (void *)TINY_WAD_ADDR);
+    printf("psram: OK, %u KB on GPIO %d mapped at %p\n",
+           (unsigned)(psram_size / 1024), psram_cs, (void *)TINY_WAD_ADDR);
 
     // --- SD card ------------------------------------------------------------
     // Shared with the save game and settings code (doom_sdcard.c); it logs the
