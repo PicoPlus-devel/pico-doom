@@ -71,10 +71,11 @@ done
     echo '```'
     echo
     echo "Requires PSRAM on the board (onboard on the Fruit Jam, the Murmulator M2 and the"
-    echo "Pico Computer 3; a Pimoroni Pico Plus 2, a wired APS6404 or a PSRAM chip fitted"
-    echo "to the Pico 2 on GPIO 8 on the next three; a PSRAM chip soldered onto the Waveshare"
-    echo "RP2350-PiZero on the PCB by Liu Szuping). Do **not** flash a \`doom1-whx\` file"
-    echo "alongside these builds."
+    echo "Pico Computer 3; a Pimoroni Pico Plus 2 instead of the Pico 2 with the Adafruit DVI"
+    echo "breakout; a wired APS6404 on the Feather RP2350; on the Olimex RP2040-PICO-PC, a"
+    echo "PSRAM chip fitted to the Pico 2 on GPIO 8 or a Pico Plus 2 instead of the Pico 2; a"
+    echo "PSRAM chip soldered onto the Waveshare RP2350-PiZero on the PCB by Liu Szuping)."
+    echo "Do **not** flash a \`doom1-whx\` file alongside these builds."
     echo
     echo "### Using the pico-bootLoader"
     echo
