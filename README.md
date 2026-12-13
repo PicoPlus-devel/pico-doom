@@ -5,9 +5,9 @@ A port of **Doom** to the RP2350. The reference board is the
 HSTX boards build from the same tree — Pico 2 with the Adafruit DVI Breakout, the
 Murmulator M2, the Adafruit Feather RP2350, the Olimex RP2040-PICO-PC with a
 Pico 2, the Waveshare RP2350-PiZero on the PCB by Liu Szuping, and the Pico
-Computer 3 (see [Other supported boards](#other-supported-boards)). The Fruit Jam
-can also carry the Adafruit Fruit Jam Touch Deck 2.8", whose 320×240 display then
-shows the game instead of HDMI.
+Computer 3 (see [Other supported boards](#other-supported-boards)). Besides HDMI,
+LCD screens are supported, starting with the Adafruit Fruit Jam Touch Deck 2.8" on the
+Fruit Jam, whose 320×240 display then shows the game instead of HDMI.
 
 It runs the full shareware `DOOM1.WAD` from flash, drives an HDMI display over
 HSTX, plays music and sound effects — over that same HDMI link *or* through an
