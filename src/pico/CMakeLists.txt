@@ -7,7 +7,6 @@ target_sources(common_pico INTERFACE
         ${CMAKE_CURRENT_LIST_DIR}/piconet.c
         ${CMAKE_CURRENT_LIST_DIR}/i_timer.c
         ${CMAKE_CURRENT_LIST_DIR}/i_video.c
-        ${CMAKE_CURRENT_LIST_DIR}/pico_hdmi_glue.c
         ${CMAKE_CURRENT_LIST_DIR}/stubs.c
 
         ${CMAKE_CURRENT_LIST_DIR}/i_picosound.c
@@ -69,7 +68,25 @@ target_compile_definitions(common_pico INTERFACE
 # transitively before).
 target_link_libraries(common_pico INTERFACE pico_stdlib pico_multicore hardware_watchdog)
 
-if (USE_HSTX)
+if (USE_HSTX AND USE_LCD)
+    # The ILI9341 SPI LCD of the Fruit Jam Touch Deck in place of HDMI. i_video.c
+    # keeps its HSTX structure (the RGB555 doom_rgb_fb, a vsync callback and a
+    # core1 background task); doom_lcd_glue.c drives the panel instead of
+    # pico_hdmi_glue.c. pico_hdmi supplies its headers only.
+    target_sources(common_pico INTERFACE ${CMAKE_CURRENT_LIST_DIR}/doom_lcd_glue.c)
+    target_compile_definitions(common_pico INTERFACE USE_HSTX=1 DOOM_LCD=1)
+    target_include_directories(common_pico INTERFACE
+            ${CMAKE_CURRENT_LIST_DIR}/../../3rdparty/pico_shared_drivers/drivers/pico_hdmi)
+    target_link_libraries(common_pico INTERFACE
+            ili9341
+            pico_audio_i2s_shared
+            tlv320dac3100
+            hardware_dma
+            hardware_pio
+            hardware_i2c
+    )
+elseif (USE_HSTX)
+    target_sources(common_pico INTERFACE ${CMAKE_CURRENT_LIST_DIR}/pico_hdmi_glue.c)
     target_compile_definitions(common_pico INTERFACE USE_HSTX=1)
     target_link_libraries(common_pico INTERFACE
             pico_hdmi

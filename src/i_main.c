@@ -43,6 +43,9 @@
 #include "m_argv.h"
 #if PICO_RP2350
 #include "hardware/structs/qmi.h"
+#if DOOM_USB_CDC_STDIO
+#include "tusb.h"
+#endif
 #endif
 #if PICO_ON_DEVICE
 #include "pico/doom_sdcard.h"
@@ -416,6 +419,19 @@ int main(int argc, char **argv)
     gpio_set_dir(PICO_SMPS_MODE_PIN, GPIO_OUT);
     gpio_put(PICO_SMPS_MODE_PIN, 1);
 #endif
+#endif
+#if DOOM_USB_CDC_STDIO
+    // The console is USB CDC on the RP2350's own USB port (tusb_config.h). The
+    // device must be up before stdio_init_all(): stdio_usb then pumps it from a
+    // low-priority interrupt for the rest of the run. clk_usb is 48 MHz from
+    // PLL_SYS here (DOOM_USB_ON_PLL_SYS).
+    {
+        tusb_rhport_init_t dev_init = {
+            .role = TUSB_ROLE_DEVICE,
+            .speed = TUSB_SPEED_AUTO,
+        };
+        tusb_init(0, &dev_init);
+    }
 #endif
 #if LIB_PICO_STDIO
     stdio_init_all();

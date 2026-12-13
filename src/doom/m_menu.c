@@ -231,7 +231,9 @@ static void M_QuitDOOM(int choice);
 static void M_ChangeMessages(int choice);
 #if PICO_ON_DEVICE
 static void M_ChangeNesPad(int choice);
+#if !DOOM_LCD
 static void M_ChangeDisplay(int choice);
+#endif
 static void M_Bootsel(int choice);
 #endif
 static void M_ChangeSensitivity(int choice);
@@ -416,7 +418,9 @@ enum
 #endif
     soundvol,
 #if PICO_ON_DEVICE
+#if !DOOM_LCD
     display,
+#endif
     bootsel,
 #endif
     opt_end
@@ -446,9 +450,12 @@ static const menuitem_t OptionsMenu[]=
 #endif
     {1,VPATCH_NAME(M_SVOL),'s',	M_Sound},
 #if PICO_ON_DEVICE
+#if !DOOM_LCD
     // HDMI or DVI on the HDMI connector. Label and value drawn by
-    // M_DrawOptions, same as the Nes Pad entry above.
+    // M_DrawOptions, same as the Nes Pad entry above. Not on the LCD of the
+    // Fruit Jam Touch Deck, which has no HDMI connector.
     {1,VPATCH_NAME_INVALID,	'd',M_ChangeDisplay},
+#endif
     // Label drawn by M_DrawOptions, same as the Nes Pad entry above. Last on
     // purpose: it resets the chip the moment it is picked, with no "are you
     // sure", so it wants to be the hardest row to land on by accident.
@@ -1262,11 +1269,13 @@ void M_DrawOptions(void)
     V_DrawPatchDirect(OptionsDef.x + 120, OptionsDef.y + LINEHEIGHT * nespad,
                       VPATCH_HANDLE(msgNames[nes_pad_scheme]));
 
+#if !DOOM_LCD
     V_DrawPatchDirect(OptionsDef.x, OptionsDef.y + LINEHEIGHT * display,
                       VPATCH_HANDLE(VPATCH_NAME(M_DISPLAY)));
     V_DrawPatchDirect(OptionsDef.x + 120, OptionsDef.y + LINEHEIGHT * display,
                       VPATCH_HANDLE(doom_display_is_dvi() ? VPATCH_NAME(M_DVI)
                                                           : VPATCH_NAME(M_HDMI)));
+#endif
 
     // Likewise built-in, and likewise label-only -- there is no value to show.
     V_DrawPatchDirect(OptionsDef.x, OptionsDef.y + LINEHEIGHT * bootsel,
@@ -1480,6 +1489,7 @@ void M_ChangeNesPad(int choice)
     message_dontfuckwithme = true;
 }
 
+#if !DOOM_LCD
 //
 //      Switch the HDMI connector between HDMI and DVI. DVI is for monitors
 //      that do not accept HDMI; it carries no sound, which then plays on the
@@ -1500,6 +1510,7 @@ void M_ChangeDisplay(int choice)
             : "DISPLAY: HDMI";
     message_dontfuckwithme = true;
 }
+#endif
 
 //
 //      Reset into the ROM bootloader, so the board can be reflashed over USB

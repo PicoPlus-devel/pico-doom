@@ -15,6 +15,8 @@
 #   pico_psram               (RP2350 QMI CS1 PSRAM init; trimmed, see its CMakeLists)
 #   pico_shared_pwm_audio    (stereo PWM audio jack fed with the HDMI samples;
 #                             Olimex RP2040-PICO-PC)
+#   ili9341                  (SPI LCD panel, scan-out engine and 60 Hz tick;
+#                             Fruit Jam Touch Deck)
 #
 # Resync by re-copying from pico_shared/drivers, then re-apply the local patches:
 #   pico_audio_i2s/CMakeLists.txt  target renamed (clashes with pico-extras)
@@ -54,4 +56,7 @@ if (PICO_ON_DEVICE)
     # the doom_tiny_full WHD_LOAD_FROM_SD variant, which also needs the PSRAM.
     add_subdirectory(drivers/pico_fatfs)
     add_subdirectory(drivers/pico_psram)
+    # ILI9341 SPI LCD (panel, scan-out engine, 60 Hz tick): the Fruit Jam Touch
+    # Deck. Standalone, pico-sdk only; linked only by USE_LCD builds.
+    add_subdirectory(drivers/ili9341)
 endif()
