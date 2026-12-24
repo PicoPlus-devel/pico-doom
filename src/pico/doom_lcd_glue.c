@@ -1,6 +1,7 @@
 /*
- *  doom_lcd_glue.c — Doom on the ILI9341 SPI LCD of the Adafruit Fruit Jam
- *  Touch Deck (DOOM_LCD), in place of pico_hdmi_glue.c.
+ *  doom_lcd_glue.c — Doom on an SPI LCD (DOOM_LCD), in place of
+ *  pico_hdmi_glue.c: the ILI9341 of the Adafruit Fruit Jam Touch Deck, or the
+ *  ST7789 of the PicoPocket handhelds (LCD_ST7789).
  *
  *  The display is driven by the scan-out engine of pico_shared's standalone
  *  ili9341 driver (3rdparty/pico_shared_drivers/drivers/ili9341): core1 runs
@@ -12,9 +13,16 @@
  *  complete, and the next conversion waits until the send has read it
  *  (doom_lcd_busy), so the picture never tears.
  *
- *  There is no HDMI audio: the sound always takes the I2S path that DVI mode
- *  uses on the HDMI boards (doom_audio_dvi stays true), so the Fruit Jam's
- *  speaker plays unless headphones are plugged in.
+ *  There is no HDMI audio: the sound always takes the path that DVI mode uses
+ *  on the HDMI boards (doom_audio_dvi stays true): I2S on the Fruit Jam, whose
+ *  speaker plays unless headphones are plugged in, or the PWM speaker of the
+ *  PicoPocket.
+ *
+ *  The ST7789 has no MISO on the PicoPocket, so there is no read-back of its
+ *  scan line and the sends are not locked to its refresh. Its colours are
+ *  inverted or not as /lcd.txt on the SD card says (INVERT=1 or INVERT=0), the
+ *  file the emulators and pico-bootLoader write for their Invert Colors
+ *  setting; without it, LCD_INVERT_COLORS of the cflags header.
  */
 
 #include "pico_hdmi_glue.h"
@@ -28,11 +36,13 @@
 #include "ili9341_scan.h"
 #include "ili9341_tick.h"
 
+#include "doom_sdcard.h"     // doom_sd_read_file: /lcd.txt (ST7789)
 #include "audio_i2s.h"       // pico_shared: audio_i2s_muteInternalSpeaker
 #include "pwm_audio.h"       // pico_shared: PWM audio jack (no-op stubs without one)
 #include "tlv320dac3100.h"   // pico_shared: tlv320_poll_headphone
 
 #include <stdio.h>
+#include <strings.h>
 
 #ifndef LCD_SPI_MAX_HZ
 #define LCD_SPI_MAX_HZ 62500000
@@ -77,6 +87,45 @@ static video_output_vsync_cb_t vsync_cb;
 static video_output_task_fn bg_task;
 static uint dma_ch;
 static bool started;
+
+#if LCD_ST7789
+#define LCD_PANEL_NAME "ST7789"
+// Colour inversion of the ST7789 from /lcd.txt, as pico_shared's
+// loadLcdSettings() reads it: a line "INVERT=1" or "INVERT=0". Before
+// ili9341_init(), which sends the value set last. The card is mounted by then
+// (i_main.c); no card or no file keeps LCD_INVERT_COLORS.
+static void doom_lcd_load_invert(void)
+{
+    char text[128];
+    uint32_t got = 0;
+    if (!doom_sd_read_file("/lcd.txt", text, sizeof(text) - 1, &got)) {
+        return;
+    }
+    text[got] = 0;
+    for (const char *p = text; *p;) {
+        while (*p == ' ' || *p == '\t') {
+            p++;
+        }
+        if (strncasecmp(p, "INVERT", 6) == 0) {
+            p += 6;
+            while (*p == ' ' || *p == '\t' || *p == '=') {
+                p++;
+            }
+            if (*p == '0' || *p == '1') {
+                ili9341_set_invert(*p == '1');
+            }
+        }
+        while (*p && *p != '\n') {
+            p++;
+        }
+        if (*p) {
+            p++;
+        }
+    }
+}
+#else
+#define LCD_PANEL_NAME "ILI9341"
+#endif
 
 // The tick, in an interrupt on core1.
 static void __not_in_flash_func(on_tick)(bool vblank_start)
@@ -124,6 +173,9 @@ void doom_hdmi_init(video_output_scanline_cb_t scanline_cb,
         .flip_x = LCD_FLIP_X,
         .flip_y = LCD_FLIP_Y,
     };
+#if LCD_ST7789
+    doom_lcd_load_invert();
+#endif
     ili9341_init(&c, LCD_FRAME_MHZ);
     lcd_scan_init();
     lcd_scan_set_mode(LCD_SCAN_ON_DEMAND);
@@ -135,10 +187,20 @@ void doom_hdmi_init(video_output_scanline_cb_t scanline_cb,
     started = true;
     multicore_launch_core1_with_stack(doom_lcd_core1_run, doom_lcd_core1_stack,
                                       DOOM_LCD_CORE1_STACK_BYTES);
-    printf("Doom LCD video initialised (ILI9341, %lu Hz SPI, %lu.%03lu Hz refresh).\n",
-           (unsigned long)ili9341_get_info()->write_hz,
-           (unsigned long)(ili9341_get_info()->frame_mhz / 1000),
-           (unsigned long)(ili9341_get_info()->frame_mhz % 1000));
+#if LCD_ST7789
+    printf("LCD: colors %sinverted (/lcd.txt)\n", ili9341_get_invert() ? "" : "not ");
+#endif
+    // Without MISO (the PicoPocket's ST7789) the refresh is not measured: 0.
+    const ili9341_info_t *info = ili9341_get_info();
+    if (info->frame_mhz) {
+        printf("Doom LCD video initialised (" LCD_PANEL_NAME ", %lu Hz SPI, %lu.%03lu Hz refresh).\n",
+               (unsigned long)info->write_hz,
+               (unsigned long)(info->frame_mhz / 1000),
+               (unsigned long)(info->frame_mhz % 1000));
+    } else {
+        printf("Doom LCD video initialised (" LCD_PANEL_NAME ", %lu Hz SPI, refresh not measured).\n",
+               (unsigned long)info->write_hz);
+    }
 }
 
 // The whole screen shows src, scaled to 320x240 as the HDMI picture fills 640x480.
@@ -185,8 +247,8 @@ uint32_t hstx_di_queue_get_level(void)
     return 0;
 }
 
-// No HDMI audio. Only the PWM audio jack takes the samples here, and the Fruit
-// Jam has none, so this is a no-op on the Touch Deck.
+// No HDMI audio. Only a PWM output takes the samples here: none on the Touch
+// Deck (a no-op), the speaker on the PicoPocket.
 void __not_in_flash_func(hstx_push_audio_sample)(int left, int right)
 {
     pwm_audio_push(left, right);

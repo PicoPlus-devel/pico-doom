@@ -59,6 +59,10 @@
 #define DOOM_WIIPAD 0
 #endif
 
+// Buttons wired straight to GPIO pins (the PicoPocket handhelds, DOOM_GPIO_PAD
+// in the cflags header): read as one more NES pad, merged below as well.
+#include "doom_gpiopad.h"
+
 extern "C" {
 void pico_usb_key_down(int scancode, int shift);
 void pico_usb_key_up(int scancode, int shift);
@@ -342,7 +346,7 @@ namespace
             else if (gp.buttons & Button::DOWN) ymove = 127;
         }
 
-#if DOOM_NESPAD || DOOM_WIIPAD
+#if DOOM_NESPAD || DOOM_WIIPAD || DOOM_GPIO_PAD
         // One merged word for every "vintage" pad, in nespad's SNES serial
         // order: bit0=B, 1=Y, 2=Select, 3=Start, 4=Up, 5=Down, 6=Left,
         // 7=Right, 8=A, 9=X, 10=L, 11=R. Plain NES pads only populate bits
@@ -369,6 +373,8 @@ namespace
 #if DOOM_WIIPAD
         nes |= doom_wiipad_read();
 #endif
+        // The handheld's buttons, already in the NES pad's bit order.
+        nes |= doom_gpiopad_read();
         if (nes & 0x0001) legacy |= 1 << 0;      // SNES B / NES A / wii A -> fire
         if (nes & 0x0100) legacy |= 1 << 1;      // SNES A / wii X -> strafe
         if (nes & 0x0002) legacy |= 1 << 2;      // SNES Y / NES B / wii B -> run

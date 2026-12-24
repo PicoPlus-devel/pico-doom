@@ -13,10 +13,10 @@
 #                             the Wii pad, which share SDA/SCL)
 #   pico_fatfs               (FatFs R0.15 + SD card over HW-SPI / PIO-SPI)
 #   pico_psram               (RP2350 QMI CS1 PSRAM init; trimmed, see its CMakeLists)
-#   pico_shared_pwm_audio    (stereo PWM audio jack fed with the HDMI samples;
-#                             Olimex RP2040-PICO-PC)
+#   pico_shared_pwm_audio    (PWM audio: the stereo jack of the Olimex
+#                             RP2040-PICO-PC, the speaker of the PicoPocket)
 #   ili9341                  (SPI LCD panel, scan-out engine and 60 Hz tick;
-#                             Fruit Jam Touch Deck)
+#                             Fruit Jam Touch Deck ILI9341, PicoPocket ST7789)
 #
 # Resync by re-copying from pico_shared/drivers, then re-apply the local patches:
 #   pico_audio_i2s/CMakeLists.txt  target renamed (clashes with pico-extras)

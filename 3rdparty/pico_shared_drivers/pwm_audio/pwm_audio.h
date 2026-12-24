@@ -16,7 +16,14 @@
  * between the HDMI audio clock and clk_sys. That band must be wider than the
  * largest burst a producer pushes at once: several emulators push a whole
  * frame (882 samples at 50 Hz), hence a 2048-frame ring.
- * When no samples arrive (menu, pause) the output holds the last value.
+ * When no samples arrive (menu, pause) the stereo jack holds the last value. A single
+ * speaker (PWM_AUDIO_PIN_R < 0, the PicoPocket's) gets no duty cycle while nothing plays:
+ * its output ramps down to 0, and back up to the sound's level before playback starts
+ * again, along a 93 ms S-curve each way, so that neither pops.
+ *
+ * Volume: pwm_audio_set_volume() takes the Volume setting (settings.volumeLevel,
+ * -63..+23 in dB steps, the scale of the Fruit Jam DAC). Level 16, the default,
+ * plays at the level the output always had; -63 is silent.
  */
 #include <stdint.h>
 #include <stdbool.h>
@@ -34,20 +41,24 @@ extern "C" {
 #endif
 
 #if PWM_AUDIO_IS_ENABLED
+/* Ring size in frames, and the level the LCD apps keep it at. */
+#define PWM_AUDIO_RING_FRAMES 2048u
+#define PWM_AUDIO_TARGET_FRAMES (PWM_AUDIO_RING_FRAMES / 2u)
+/* Frames waiting to be played; either core. */
+uint32_t pwm_audio_queued_frames(void);
 /* Call on core0 after the system clock is final. */
 void pwm_audio_init(uint32_t sample_rate);
 /* Signed 16-bit samples. Safe from either core, one producer at a time. */
 void pwm_audio_push(int left, int right);
-/* Frames waiting in the ring. For a producer that has no HDMI audio to pace it
-   (DVI display mode) and keeps the ring near half full by itself. Local
-   addition in pico-duke3D and pico-doom, not in pico_shared. */
-uint32_t pwm_audio_get_fill(void);
+/* Volume in dB steps, -63 (silent) .. +23; 16 = the output's original level.
+   May be called before pwm_audio_init(). */
+void pwm_audio_set_volume(int level);
 #else
 /* No PWM jack: no-ops that compile away, so hstx_push_audio_sample(), which
    runs from SRAM, does not call into flash for every sample. */
 static inline void pwm_audio_init(uint32_t sample_rate) { (void)sample_rate; }
 static inline void pwm_audio_push(int left, int right) { (void)left; (void)right; }
-static inline uint32_t pwm_audio_get_fill(void) { return 0; }
+static inline void pwm_audio_set_volume(int level) { (void)level; }
 #endif
 
 #ifdef __cplusplus

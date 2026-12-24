@@ -214,6 +214,13 @@ static void vu_init(void)
 
 void doom_leds_init(void)
 {
+#if defined(DOOM_LED_OFF_PIN) && DOOM_LED_OFF_PIN >= 0
+    // An active-low LED that stays off (the PicoPocket's, GPIO 22): driven high,
+    // as pico_shared does with FRENS_INACTIVE_LED_PIN.
+    gpio_init(DOOM_LED_OFF_PIN);
+    gpio_set_dir(DOOM_LED_OFF_PIN, GPIO_OUT);
+    gpio_put(DOOM_LED_OFF_PIN, 1);
+#endif
 #if DOOM_LED_PIN >= 0
     gpio_init(DOOM_LED_PIN);
     gpio_set_dir(DOOM_LED_PIN, GPIO_OUT);

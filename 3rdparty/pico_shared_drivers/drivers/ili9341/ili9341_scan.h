@@ -70,6 +70,11 @@ typedef struct
     uint32_t irq_us;         // time spent in the engine's interrupts, total
     int32_t last_phase;      // refresh position at the last start, lines past the window start
     uint32_t px_ns_q8;       // time per pixel on the bus, ns * 256
+    uint32_t wait_timeouts;   // sends started unlocked: no safe moment came in two refreshes
+    uint32_t recoveries;      // times the panel was found reset
+    uint32_t recoveries_done; // times it was set up again (all steps done)
+    uint8_t lost_dpm;         // the RDDPM value read when it was last found reset
+    bool lost_on_wait;        // found by a send that waited two refreshes, else the 1 s check
 } lcd_scan_stats_t;
 
 // Prepare the engine (after ili9341_init). Runs on any core.
@@ -82,6 +87,13 @@ void lcd_scan_core_start(uint dma_ch);
 // engine_core_running: the engine's core still runs (it is asked to stop); false after it was
 // reset (multicore_reset_core1), when the hardware is stopped from the calling core.
 void lcd_scan_halt(bool engine_core_running);
+#if LCD_ST7789
+// Core0, with the engine running on the other core: stop sending for a moment, so the caller
+// can use the bus. lcd_scan_pause returns false when the engine was halted already; only after
+// true does lcd_scan_resume go on sending (the whole view).
+bool lcd_scan_pause(void);
+void lcd_scan_resume(void);
+#endif
 
 // What to show: src scaled into dst: the nearest source pixel when enlarged, two source pixels
 // blended per row and column when made smaller (IDX8 too, after its lut). Takes effect at the

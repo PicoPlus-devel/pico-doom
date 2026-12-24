@@ -4,6 +4,27 @@ Add a section per release, headed with the tag. `release-notes.sh` extracts the
 section matching the tag being released and puts it in the GitHub release body,
 so keep the heading text exactly the tag name.
 
+## v0.9
+
+**v0.9** adds support for the PicoPocket and PicoPocket Royale handhelds, and fixes a
+white display on the Fruit Jam Touch Deck.
+
+### Added
+
+- **The [PicoPocket](https://github.com/Megazoids-Hut/PicoPocket) and
+  [PicoPocket Royale](https://github.com/Megazoids-Hut/PicoPocket-Royale) handhelds with
+  a Raspberry Pi Pico 2** are now supported (`doom_tiny_picopocket.uf2`). The shareware
+  episode plays on the handheld's display, with sound on its speaker (on the Royale also
+  the headphone jack), and with its own buttons in the four-button NES pad layout. The
+  colors follow the *Invert Colors* setting of pico-bootLoader and the emulators. There
+  is no full version for these handhelds, as they have no PSRAM. See
+  [PicoPocket and PicoPocket Royale](https://github.com/PicoPlus-devel/pico-doom#picopocket-and-picopocket-royale).
+
+### Fixed
+
+- **Fruit Jam Touch Deck:** the display could turn white and stay white, for example when
+  a controller was plugged in. The game now notices this and sets the display up again.
+
 ## v0.8
 
 ### Added
@@ -14,15 +35,6 @@ so keep the heading text exactly the tag name.
   instead of over HDMI, and sound plays on the Fruit Jam's speaker or headphones. USB
   devices and the Wii pad work as on the Fruit Jam. See
   [Other supported boards](https://github.com/PicoPlus-devel/pico-doom#other-supported-boards).
-
-## v0.7.1
-
-### Fixed
-
-- **The full game now finds the PSRAM of a Pimoroni Pico Plus 2** on boards that expect
-  a PSRAM chip on GPIO 8, such as the Olimex RP2040-PICO-PC with a Pico Plus 2 in place
-  of the Pico 2. When no PSRAM answers on GPIO 8, the game also tries GPIO 47, where the
-  Pico Plus 2 has it.
 
 ## previous changes
 

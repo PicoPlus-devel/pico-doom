@@ -57,8 +57,8 @@
 // audio hardware the board has) are in pico_hdmi_glue.h, which owns the sink
 // routing.
 
-// DVI display mode on a board without I2S: the PWM jack alone plays, so it
-// paces the mixer. Mix while it holds less than half its 2048-frame ring, where
+// DVI display mode, or an LCD, on a board without I2S: the PWM output alone
+// plays (the Olimex's jack, the PicoPocket's speaker), so it paces the mixer. Mix while it holds less than half its 2048-frame ring, where
 // it starts playing; with one MIX_CHUNK_SAMPLES burst on top it stays below the
 // 3/4 at which pwm_audio drops samples.
 #define PWM_TARGET_FILL 1024
@@ -417,7 +417,7 @@ static void I_Pico_UpdateSound(void)
 #if !DOOM_AUDIO_HAS_I2S
     if (doom_audio_dvi) {
 #if PWM_AUDIO_IS_ENABLED
-        if (pwm_audio_get_fill() >= PWM_TARGET_FILL) {
+        if (pwm_audio_queued_frames() >= PWM_TARGET_FILL) {
             return;
         }
 #else

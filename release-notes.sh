@@ -75,6 +75,7 @@ done
     echo "breakout; a wired APS6404 on the Feather RP2350; on the Olimex RP2040-PICO-PC, a"
     echo "PSRAM chip fitted to the Pico 2 on GPIO 8 or a Pico Plus 2 instead of the Pico 2; a"
     echo "PSRAM chip soldered onto the Waveshare RP2350-PiZero on the PCB by Liu Szuping)."
+    echo "The PicoPocket handhelds have no PSRAM and get no \`_full\` build."
     echo "Do **not** flash a \`doom1-whx\` file alongside these builds."
     echo
     echo "### Using the pico-bootLoader"
