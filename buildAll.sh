@@ -92,6 +92,8 @@ for TAG in $RELEASE_BOARDS; do
     ./${TAG}-build.sh || exit 1
     cp "build_${TAG}/src/doom_tiny.uf2" "releases/doom_tiny_${TAG}.uf2" || exit 1
 
+    # The full build copies the registered WAD into PSRAM: not on a board without it.
+    has_full "$TAG" || continue
     echo ""
     echo "=================== $TAG (SD -> PSRAM) ==================="
     ./${TAG}-build-full.sh || exit 1

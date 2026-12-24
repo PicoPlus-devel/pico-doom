@@ -183,7 +183,13 @@ key_type_t key_menu_screenshot = 0;
 int joybfire = 0; // x
 int joybstrafe = 1; // a
 int joybuse = 3; // y
-int joybspeed = 2; // b
+// DOOM_NES_PAD_DEFAULT 1 (the PicoPocket's cflags header): a board whose own
+// buttons are a NES pad starts in the four-button NES layout below, until the
+// settings file says otherwise. 29: its autorun, see M_SetNesPadScheme().
+#ifndef DOOM_NES_PAD_DEFAULT
+#define DOOM_NES_PAD_DEFAULT 0
+#endif
+int joybspeed = DOOM_NES_PAD_DEFAULT ? 29 : 2; // b
 
 int joybstrafeleft = -1;
 int joybstraferight = -1;
@@ -201,7 +207,7 @@ int joybautomap = -1;
 // A/B/Select/Start have to cover fire, strafe, use, weapons and the menu
 // between them. Persisted in /settings_DOOM.dat. Plain int8_t rather than
 // isb_int8_t so the C and C++ declarations of it cannot disagree.
-int8_t nes_pad_scheme = 0;
+int8_t nes_pad_scheme = DOOM_NES_PAD_DEFAULT;
 
 // Kept in one place because the NES layout has no run button: the vanilla
 // "joybspeed past the end of the button array means autorun" hack (see

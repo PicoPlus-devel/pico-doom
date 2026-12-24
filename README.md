@@ -6,14 +6,16 @@ HSTX boards build from the same tree — Pico 2 with the Adafruit DVI Breakout, 
 Murmulator M2, the Adafruit Feather RP2350, the Olimex RP2040-PICO-PC with a
 Pico 2, the Waveshare RP2350-PiZero on the PCB by Liu Szuping, and the Pico
 Computer 3 (see [Other supported boards](#other-supported-boards)). Besides HDMI,
-LCD screens are supported, starting with the Adafruit Fruit Jam Touch Deck 2.8" on the
-Fruit Jam, whose 320×240 display then shows the game instead of HDMI.
+LCD screens are supported: the Adafruit Fruit Jam Touch Deck 2.8" on the Fruit Jam,
+whose 320×240 display then shows the game instead of HDMI, and the
+[PicoPocket and PicoPocket Royale](#picopocket-and-picopocket-royale) handhelds with a
+Pico 2, which play the shareware episode on their own display, buttons and speaker.
 
 It runs the full shareware `DOOM1.WAD` from flash, drives an HDMI display over
 HSTX, plays music and sound effects — over that same HDMI link *or* through an
-I2S DAC (TLV320DAC3100, PCM5100A or PCM5102) or a PWM audio jack to speaker/headphones — and takes input from
-USB keyboards, mice, and gamepads, plus NES/SNES pads on the boards that have
-those ports.
+I2S DAC (TLV320DAC3100, PCM5100A or PCM5102), a PWM audio jack or the PWM speaker of the
+PicoPocket handhelds — and takes input from USB keyboards, mice, and gamepads, plus
+NES/SNES pads on the boards that have those ports and the buttons of the handhelds.
 
 The port descends from Graham Sanderson's
 [rp2040-doom](https://github.com/kilograham/rp2040-doom) — which fits Doom into
@@ -26,7 +28,7 @@ see [README-chocolate.md](README-chocolate.md).
 ## Quick start — flash a prebuilt release
 
 **You do not have to build anything.** Every
-[release](../../releases) ships ready-to-flash `.uf2` files for all seven boards,
+[release](../../releases) ships ready-to-flash `.uf2` files for every supported board,
 plus the converted shareware WAD, the `whd_gen` host tool and the Gerber files
 of the [PicoNES PCB](#picones-pcb). Grab the newest
 one and you are playing in a couple of minutes.
@@ -45,10 +47,11 @@ one and you are playing in a couple of minutes.
    | Waveshare RP2350-PiZero on the PCB by Liu Szuping | `doom_tiny_pizeroliupcb.uf2` | `doom1-whx.uf2` |
    | Pico Computer 3 (PC3), not yet tested | `doom_tiny_picocomputer3.uf2` | `doom1-whx.uf2` |
    | Adafruit Fruit Jam with the Fruit Jam Touch Deck 2.8" | `doom_tiny_fruitjamtd.uf2` | `doom1-whx.uf2` |
+   | PicoPocket / PicoPocket Royale handheld with a Pico 2 | `doom_tiny_picopocket.uf2` | `doom1-whx.uf2` |
 
-2. **Plug in your peripherals first** — HDMI display (not with the Touch Deck),
-   and a USB keyboard, mouse
-   or [gamepad](#controls). USB hot-plug is not reliable, so the devices have to
+2. **Plug in your peripherals first** — HDMI display (not with the Touch Deck or a
+   PicoPocket), and a USB keyboard, mouse
+   or [gamepad](#controls) (a PicoPocket needs none: it has its own buttons). USB hot-plug is not reliable, so the devices have to
    be connected before the game starts. Optionally insert a FAT32/exFAT microSD
    card; it is what [saved games and settings](#saved-games-and-settings) are
    written to. The game runs fine without one.
@@ -62,7 +65,8 @@ one and you are playing in a couple of minutes.
 
 4. **Reset the board.** Doom starts on the HDMI output, with sound over HDMI and
    over the board's I2S DAC or headphone jack. On the Touch Deck it starts on the
-   Deck's display, with sound on the Fruit Jam's speaker or headphones.
+   Deck's display, with sound on the Fruit Jam's speaker or headphones, and on a
+   PicoPocket on the handheld's display, with sound on its speaker.
 
 Two variants of the firmware are attached to each release:
 
@@ -73,8 +77,8 @@ Two variants of the firmware are attached to each release:
   the `whd_gen` binary from the same release
   (`whd_gen doom.wad doom.whd -no-super-tiny`), copy the result to the card as
   `/roms/doom/doom.whd`, and flash *only* this file — no `doom1-whx.uf2`
-  alongside it. Requires PSRAM on the board; see
-  [Full game from SD card](#full-game-from-sd-card-doom_tiny_full).
+  alongside it. Requires PSRAM on the board, so there is none for the PicoPocket
+  handhelds; see [Full game from SD card](#full-game-from-sd-card-doom_tiny_full).
 
 The firmware here is for flashing a board directly over USB. If you run the
 resident [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader)
@@ -92,11 +96,12 @@ the build host is for compiling from source.
 
 **Hardware**
 
-* An Adafruit Fruit Jam (RP2350B) board — or one of the five
+* An Adafruit Fruit Jam (RP2350B) board — or one of the
   [other supported boards](#other-supported-boards).
-* An HDMI display and cable.
+* An HDMI display and cable (not with the Touch Deck or a PicoPocket).
 * At least one USB input device — a keyboard, a mouse, and/or a supported
-  gamepad (see [Controls](#controls)).
+  gamepad (see [Controls](#controls)). A PicoPocket can be played with its own
+  buttons.
 * Optional: headphones or a speaker (audio also comes out over HDMI).
 * A microSD card (FAT32/exFAT) for [saved games and settings](#saved-games-and-settings).
   The game runs without one; you just cannot save anything. It is also what the
@@ -125,14 +130,14 @@ the build host is for compiling from source.
   the boards whose USB host runs on PIO — the Fruit Jam (also with the Touch
   Deck), the Feather RP2350 and the Waveshare RP2350-PiZero on Liu Szuping's PCB;
   the Pico 2, Murmulator M2,
-  Olimex RP2040-PICO-PC and Pico Computer 3 builds use native USB and
+  Olimex RP2040-PICO-PC, Pico Computer 3 and PicoPocket builds use native USB and
   pass `-DENABLE_PIO_USB=0`. Every build script validates these paths up front via
   [pico-env.sh](pico-env.sh) and stops with a clear message if one is wrong.
 
 * **The tinyusb that SDK 2.2.0 includes (0.18.0)**, not tinyusb's master branch.
   Master of 2026 rewrote the driver for the RP2350's native USB port; with it, USB
   devices behind a hub on the native-USB builds (Pico 2, Murmulator M2, Olimex
-  RP2040-PICO-PC, Pico Computer 3) were often not detected, and the firmware could stop with a panic
+  RP2040-PICO-PC, Pico Computer 3, PicoPocket) were often not detected, and the firmware could stop with a panic
   (`buf_ctrl … already available`, `Data Seq Error`). The XInput host driver
   (`3rdparty/tusb_xinput`) builds with either version: tinyusb changed
   `usbh_class_driver_t.open` from `bool` to the length of the descriptors it takes
@@ -220,8 +225,8 @@ the 640×480 HDMI signal.
 
 ## Display mode
 
-The Fruit Jam Touch Deck has no HDMI connector, so this setting is not offered
-there.
+The Fruit Jam Touch Deck and the PicoPocket handhelds have no HDMI connector, so
+this setting is not offered there.
 
 The HDMI connector sends either an HDMI or a DVI signal. HDMI carries picture and
 sound. DVI carries the picture only and is meant for monitors and TVs that do not
@@ -286,7 +291,7 @@ WAD are refused rather than corrupted.
    ./fruitjam-build-full-forbootloader.sh    # → build_bl_full_fruitjam/src/doom_tiny_full.uf2
    ```
 
-   Every board has the same script pair (`adafruitdvisd-build-full.sh`, …).
+   Every board with PSRAM has the same script pair (`adafruitdvisd-build-full.sh`, …).
 
 At boot the game initializes the PSRAM (QMI CS1, mapped at `0x11000000`),
 mounts the SD card over SPI and copies the WHD into PSRAM (~2 s), logging
@@ -305,6 +310,7 @@ file — panics with a descriptive UART message.
 | Waveshare RP2350-PiZero on Liu Szuping's PCB (`pizeroliupcb`) | a PSRAM chip soldered onto the RP2350-PiZero (GPIO 47); see the [notes on this board](#other-supported-boards) |
 | Pico Computer 3 (`picocomputer3`) | onboard 8 MB (GPIO 47) |
 | Fruit Jam with the Touch Deck (`fruitjamtd`) | onboard 8 MB |
+| PicoPocket handhelds (`picopocket`) | none; there is no `doom_tiny_full` for this board |
 
 ## Saved games and settings
 
@@ -464,9 +470,10 @@ running those two scripts locally *is* testing the pipeline.
 notes like a comment, where every line break stays a break. `CHANGELOG.md` stays
 wrapped.
 
-`buildAll.sh` builds the standalone and SD-card variant for all seven boards,
-converts `doom1.whx` at the standalone flash offset, and copies the prebuilt
-`whd_gen` binaries in — 18 files in all. The workflow then downloads the Gerber
+`buildAll.sh` builds the standalone and SD-card variant for every board in
+`RELEASE_BOARDS` of [boards.sh](boards.sh) (the boards in `NO_FULL_BOARDS`, which
+have no PSRAM, only the standalone variant), converts `doom1.whx` at the standalone
+flash offset, and copies the prebuilt `whd_gen` binaries in — 21 files in all. The workflow then downloads the Gerber
 files of the [PicoNES PCB](#picones-pcb) from pico_shared and attaches them as
 well. The pico-bootLoader variants are **not** released here: they are built
 in the [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader) repository,
@@ -509,7 +516,8 @@ warning rather than an error, so an unrelated commit cannot block a release.
 
 Besides the Fruit Jam, six more RP2350 HSTX boards from the
 [pico_shared](https://github.com/PicoPlus-devel/pico_shared) family are
-supported, as is the Fruit Jam with the Fruit Jam Touch Deck 2.8". Each has its own pin header (`<tag>_cflags.h`) and script pair —
+supported, as are the Fruit Jam with the Fruit Jam Touch Deck 2.8" and the PicoPocket
+handhelds. Each has its own pin header (`<tag>_cflags.h`) and script pair —
 `<tag>-build.sh` (standalone) and `<tag>-build-forbootloader.sh`
 (pico-bootLoader) — producing `build_<tag>/src/doom_tiny.uf2` and
 `build_<tag>/src/doom1-whx.uf2` (bootloader builds use
@@ -524,6 +532,7 @@ supported, as is the Fruit Jam with the Fruit Jam Touch Deck 2.8". Each has its 
 | `pizeroliupcb` | 18 | Waveshare RP2350-PiZero on the PCB by Liu Szuping | PIO-USB on GPIO 28/29 (the PiZero's PIO-USB port) | HDMI + PCM5102 (audio jack) | 2× NES/SNES |
 | `fruitjamtd` | 19 | Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev A) | PIO-USB, as on the Fruit Jam | TLV320 (speaker or headphones), no HDMI | Wii (STEMMA QT, GPIO 20/21) |
 | `picocomputer3` | 17 | [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3) (PC3), not yet tested | native USB (USB-A ports, behind the board's hub) | HDMI + PCM5102 (audio jack) | 2× NES/SNES, Wii (GPIO 20/21), on the I/O header |
+| `picopocket` | 20 | [PicoPocket](https://github.com/Megazoids-Hut/PicoPocket) and [PicoPocket Royale](https://github.com/Megazoids-Hut/PicoPocket-Royale) handhelds with a Raspberry Pi Pico 2 | native USB (OTG adapter) | PWM speaker on GPIO 15 (Royale: also the headphone jack), no HDMI | none; the handheld's own buttons |
 
 The Fruit Jam itself has no NES/SNES ports, but does have a Wii extension port
 on its STEMMA QT connector (GPIO 20/21).
@@ -531,14 +540,15 @@ on its STEMMA QT connector (GPIO 20/21).
 Notes:
 
 * **USB stack** — the Fruit Jam (also `fruitjamtd`), Feather and `pizeroliupcb` run the USB host on Pico-PIO-USB;
-  the other four use the RP2350's native USB controller (plug gamepads in via
+  the other five use the RP2350's native USB controller (plug gamepads in via
   an OTG adapter, or into the USB-A sockets of the Olimex board and the Pico
   Computer 3). The transport is fixed at build time: the board header's
   `HAS_USBPIO` define and the script's `-DENABLE_PIO_USB=` value must agree.
 * **Audio** — boards without the Fruit Jam's headphone-detect pin play audio
   on HDMI *and* the I2S DAC simultaneously instead of switching sinks. The
   Olimex board has no I2S DAC; it plays on HDMI and its PWM audio jack
-  (left GPIO 28, right GPIO 27) simultaneously.
+  (left GPIO 28, right GPIO 27) simultaneously. The PicoPocket handhelds play on
+  their PWM speaker only.
 * **NES/SNES controllers** — configs 2, 13, 17 and 18 poll two legacy controller
   ports, and config 15 one port on its UEXT connector, through the vendored
   pico_shared `nespad` PIO driver; SNES pads are auto-detected. They use the same layout as the USB pads (see
@@ -552,7 +562,7 @@ Notes:
 * **Flash size for bootloader builds** — every board uses the map of the 4 MB
   chip: a 1.5 MB app slot at `0x10080000` and the WHX at `0x10200000` (ending
   `0x103B7898`, comfortably under the 4 MB mark). The bootloader builds of the
-  three Pico 2 boards (`adafruitdvisd`, `murmulatorm2`, `olimexpicopc`) therefore
+  four Pico 2 boards (`adafruitdvisd`, `murmulatorm2`, `olimexpicopc`, `picopocket`) therefore
   run on a **genuine 4 MB Pico 2** as well as larger clone modules, and one
   `doom1-whx-bootloader.uf2` serves every board. On the
   Olimex board the last 260 KB of flash (from `0x103BF000`) hold pico-launcher;
@@ -602,6 +612,47 @@ Notes:
   screen and the buttons of the Touch Deck are not used.
 
 <img src="docs/images/TouchDeck.jpg" width="400" alt="The Fruit Jam Touch Deck 2.8-inch display (Rev A) on a Fruit Jam">
+
+### PicoPocket and PicoPocket Royale
+
+| PicoPocket | PicoPocket Royale |
+|:--|:--|
+| <img src="docs/images/PicoPocket.jpg" height="320" alt="A PicoPocket handheld"> | <img src="docs/images/PicoPocketRoyale.jpg" height="320" alt="A PicoPocket Royale with the pico-infonesPlus menu on its display"> |
+| Photo: [Megazoid](https://github.com/Megazoids-Hut) | Photo: [Gavin Knight](https://github.com/DynaMight1124) |
+
+The [PicoPocket](https://github.com/Megazoids-Hut/PicoPocket) and the
+[PicoPocket Royale](https://github.com/Megazoids-Hut/PicoPocket-Royale) are handhelds
+by Megazoid's Hut, built around a Raspberry Pi Pico or Pico 2. They have a 320×240
+display, a D-pad, four buttons, a speaker and a microSD card slot; the pico_shared
+emulators call them HW_CONFIG 20. The PicoPocket is also described on
+[Hackster.io](https://www.hackster.io/megazoid/picopocket-cb00f7). Both use the
+`picopocket` firmware. Doom needs an RP2350, so it runs only on the Pico 2 versions
+of the handhelds.
+
+* **Shareware episode only** — the handhelds have no PSRAM, so there is no
+  `doom_tiny_full`. The shareware WAD sits in flash, as on a Pico 2, in
+  the standalone build and under pico-bootLoader alike.
+* **Controls** — the buttons are read as a NES controller: X (top left) is Select
+  and Y (top right) is Start. The [NES pad layout](#nes-pad-layout) is the default
+  on these handhelds: **A** fires, holding **B** strafes, **Y** opens doors and
+  uses switches, **X** selects the next weapon, and **X + Y** opens the menu. If
+  the SD card holds Doom settings from another board on which the NES pad layout
+  was off, switch it on under **Options → Nes Pad**.
+* **Picture** — the game fills the display, and **Options → Display** is not
+  offered.
+* **Colors** — the display of the PicoPocket (2 inch) needs its colors inverted,
+  the display of the PicoPocket Royale (2.8 inch) does not. Doom reads the choice
+  from `/lcd.txt` on the SD card, the file that the *Invert Colors* setting of the
+  pico_shared emulators and of
+  [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader) writes. Doom
+  has no setting of its own for it. The file can also be written on a computer:
+  the line `INVERT=1` inverts the colors, `INVERT=0` does not. Without the file
+  the colors are not inverted.
+* **Sound** — through the speaker, and on the PicoPocket Royale also through the
+  headphone jack. The sound fades in and out briefly, so that the speaker does not
+  pop when the sound starts and stops.
+* **Serial console** — the log messages go to the UART, TX GPIO 0 and RX GPIO 1,
+  at 115200 baud. The handheld's LED (GPIO 22) stays off.
 
 ## PicoNES PCB
 
@@ -791,6 +842,9 @@ default layout **Start** opens the menu, the D-pad moves and **A** selects.
 
 It suits the NES-shelled MantaPad and an original NES controller; a SNES pad
 keeps working, with **B**/**A** as NES A and **Y**/**X** as NES B.
+
+On the [PicoPocket handhelds](#picopocket-and-picopocket-royale), whose buttons are
+read as a NES controller, this layout is on by default (X is Select, Y is Start).
 
 #### Wii pads
 

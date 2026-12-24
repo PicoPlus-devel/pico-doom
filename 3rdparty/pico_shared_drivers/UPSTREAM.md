@@ -11,5 +11,9 @@ pico_hdmi/hstx.h: local change, the second declaration of video_output_core1_run
 (it comes from video_output.h and tripped -Wredundant-decls). The HSTX_CUSTOM_FRAME_SIZE block
 of upstream is not taken; it belongs to hstx.c.
 
-pwm_audio/: local addition pwm_audio_get_fill() (the ring fill, for pacing the mixer by the
-PWM jack alone in DVI display mode, when there is no HDMI audio).
+pwm_audio/ and drivers/ili9341/: re-copied on 2026-12-21 from pico_shared a90ae7c (in
+main since 645237e), unchanged. This brings the single PWM speaker of the PicoPocket (PWM_AUDIO_PIN_R -1,
+with a fade between silence and sound so the speaker does not pop) and the volume setting, and
+the ST7789 panel (LCD_ST7789) with colour inversion, the panel check and its recovery.
+The local addition pwm_audio_get_fill() is gone: i_picosound.c uses upstream's
+pwm_audio_queued_frames(), which returns the same ring fill.

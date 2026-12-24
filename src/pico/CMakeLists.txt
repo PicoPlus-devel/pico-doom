@@ -15,6 +15,7 @@ if (PICO_ON_DEVICE)
     target_sources(common_pico INTERFACE
             ${CMAKE_CURRENT_LIST_DIR}/blit.S
             ${CMAKE_CURRENT_LIST_DIR}/doom_errscreen.c
+            ${CMAKE_CURRENT_LIST_DIR}/doom_gpiopad.c
             ${CMAKE_CURRENT_LIST_DIR}/doom_leds.c
             ${CMAKE_CURRENT_LIST_DIR}/doom_sdcard.c
             ${CMAKE_CURRENT_LIST_DIR}/doom_settings.c
